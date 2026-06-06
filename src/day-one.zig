@@ -1,8 +1,8 @@
 const std = @import("std");
 const in = @import("lib/input.zig");
 
-pub fn main() !void {
-    var gpa = std.heap.GeneralPurposeAllocator(.{}){};
+pub fn main(init: std.process.Init) !void {
+    var gpa = std.heap.DebugAllocator(.{}){};
     defer {
         const status = gpa.deinit();
         if (status == .leak) @panic("MEM LEAK");
@@ -10,21 +10,21 @@ pub fn main() !void {
 
     const allocator = gpa.allocator();
 
-    const ir = try in.Input.from_file("inputs/day1.input", allocator);
+    const ir = try in.Input.from_file(allocator, init.io, "inputs/day1.input");
     defer ir.deinit(allocator);
 
     //
-    var left = std.ArrayList(i32).init(allocator);
-    var right = std.ArrayList(i32).init(allocator);
-    defer left.deinit();
-    defer right.deinit();
+    var left: std.ArrayList(i32) = .empty;
+    var right: std.ArrayList(i32) = .empty;
+    defer left.deinit(allocator);
+    defer right.deinit(allocator);
 
     for (ir.buf) |line| {
         var iter = std.mem.splitSequence(u8, line, "   ");
         const val = iter.next().?;
-        try left.append(try std.fmt.parseInt(i32, val, 10));
+        try left.append(allocator, try std.fmt.parseInt(i32, val, 10));
         const valr = iter.next().?;
-        try right.append(try std.fmt.parseInt(i32, valr, 10));
+        try right.append(allocator, try std.fmt.parseInt(i32, valr, 10));
     }
     std.mem.sort(i32, left.items, {}, lessThan);
     std.mem.sort(i32, right.items, {}, lessThan);
@@ -76,6 +76,7 @@ fn count_item(comptime T: type, list: []T, val: T) i32 {
 }
 
 test "Part 1 from Sample Input" {
+    const allocator = std.testing.allocator;
     const input =
         \\3   4
         \\4   3
@@ -84,19 +85,19 @@ test "Part 1 from Sample Input" {
         \\3   9
         \\3   3
     ;
-    const ir = try in.Input.from_string(input, std.testing.allocator);
-    defer ir.deinit(std.testing.allocator);
-    var left = std.ArrayList(i32).init(std.testing.allocator);
-    var right = std.ArrayList(i32).init(std.testing.allocator);
-    defer left.deinit();
-    defer right.deinit();
+    const ir = try in.Input.from_string(input, allocator);
+    defer ir.deinit(allocator);
+    var left: std.ArrayList(i32) = .empty;
+    var right: std.ArrayList(i32) = .empty;
+    defer left.deinit(allocator);
+    defer right.deinit(allocator);
 
     for (ir.buf) |line| {
         var iter = std.mem.splitSequence(u8, line, "   ");
         const val = iter.next().?;
-        try left.append(try std.fmt.parseInt(i32, val, 10));
+        try left.append(allocator, try std.fmt.parseInt(i32, val, 10));
         const valr = iter.next().?;
-        try right.append(try std.fmt.parseInt(i32, valr, 10));
+        try right.append(allocator, try std.fmt.parseInt(i32, valr, 10));
     }
     std.mem.sort(i32, left.items, {}, lessThan);
     std.mem.sort(i32, right.items, {}, lessThan);
@@ -106,6 +107,7 @@ test "Part 1 from Sample Input" {
 }
 
 test "Part 2 from Sample Input" {
+    const allocator = std.testing.allocator;
     const input =
         \\3   4
         \\4   3
@@ -114,19 +116,19 @@ test "Part 2 from Sample Input" {
         \\3   9
         \\3   3
     ;
-    const ir = try in.Input.from_string(input, std.testing.allocator);
-    defer ir.deinit(std.testing.allocator);
-    var left = std.ArrayList(i32).init(std.testing.allocator);
-    var right = std.ArrayList(i32).init(std.testing.allocator);
-    defer left.deinit();
-    defer right.deinit();
+    const ir = try in.Input.from_string(input, allocator);
+    defer ir.deinit(allocator);
+    var left: std.ArrayList(i32) = .empty;
+    var right: std.ArrayList(i32) = .empty;
+    defer left.deinit(allocator);
+    defer right.deinit(allocator);
 
     for (ir.buf) |line| {
         var iter = std.mem.splitSequence(u8, line, "   ");
         const val = iter.next().?;
-        try left.append(try std.fmt.parseInt(i32, val, 10));
+        try left.append(allocator, try std.fmt.parseInt(i32, val, 10));
         const valr = iter.next().?;
-        try right.append(try std.fmt.parseInt(i32, valr, 10));
+        try right.append(allocator, try std.fmt.parseInt(i32, valr, 10));
     }
     std.mem.sort(i32, left.items, {}, lessThan);
     std.mem.sort(i32, right.items, {}, lessThan);

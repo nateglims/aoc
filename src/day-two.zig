@@ -6,8 +6,8 @@ const skipIter = iterators.skippingIterator;
 
 const print = std.debug.print;
 
-pub fn main() !void {
-    var gpa = std.heap.GeneralPurposeAllocator(.{}){};
+pub fn main(init: std.process.Init) !void {
+    var gpa = std.heap.DebugAllocator(.{}){};
     defer {
         const status = gpa.deinit();
         if (status == .leak) @panic("MEM LEAK");
@@ -15,7 +15,7 @@ pub fn main() !void {
 
     const allocator = gpa.allocator();
 
-    const ir = try in.Input.from_file("inputs/day2.input", allocator);
+    const ir = try in.Input.from_file(allocator, init.io, "inputs/day2.input");
     defer ir.deinit(allocator);
 
     const part1 = try day2_part1(allocator, ir);
@@ -50,22 +50,23 @@ fn check_iterator_safe(
     line: []const u8,
     tolerance: usize,
 ) !bool {
-    var row = std.ArrayList(i32).init(allocator);
-    defer row.deinit();
+    var row: std.ArrayList(i32) = .empty;
+    defer row.deinit(allocator);
 
     var iter = std.mem.splitSequence(u8, line, " ");
 
-    try slurp_line(&row, &iter);
+    try slurp_line(allocator, &row, &iter);
 
     return is_safe(row.items, decreasing, tolerance) or is_safe(row.items, increasing, tolerance);
 }
 
 fn slurp_line(
+    allocator: std.mem.Allocator,
     al: *std.ArrayList(i32),
     iter: *in.StrIterator,
 ) !void {
     while (iter.next()) |next| {
-        try al.append(try std.fmt.parseInt(i32, next, 10));
+        try al.append(allocator, try std.fmt.parseInt(i32, next, 10));
     }
 }
 
@@ -105,6 +106,7 @@ fn increasing(val: i32) bool {
 }
 
 test "Part 1 from Sample Input" {
+    const allocator = std.testing.allocator;
     const sample =
         \\7 6 4 2 1
         \\1 2 7 8 9
@@ -115,14 +117,15 @@ test "Part 1 from Sample Input" {
     ;
 
     print("\n", .{});
-    const ir = try in.Input.from_string(sample, std.testing.allocator);
-    defer ir.deinit(std.testing.allocator);
-    const result = day2_part1(std.testing.allocator, ir);
+    const ir = try in.Input.from_string(sample, allocator);
+    defer ir.deinit(allocator);
+    const result = day2_part1(allocator, ir);
     try std.testing.expectEqual(2, result);
     print("\n", .{});
 }
 
 test "Part 2 from Sample Input" {
+    const allocator = std.testing.allocator;
     const sample =
         \\7 6 4 2 1
         \\1 2 7 8 9
@@ -133,13 +136,14 @@ test "Part 2 from Sample Input" {
     ;
 
     print("\n=== PART 2 ===\n", .{});
-    const ir = try in.Input.from_string(sample, std.testing.allocator);
-    defer ir.deinit(std.testing.allocator);
-    const result = day2_part2(std.testing.allocator, ir);
+    const ir = try in.Input.from_string(sample, allocator);
+    defer ir.deinit(allocator);
+    const result = day2_part2(allocator, ir);
     try std.testing.expectEqual(4, result);
 }
 
 test "Part 2, Split" {
+    const allocator = std.testing.allocator;
     print("\n", .{});
     const test_cases: [8]struct { line: []const u8, expected: bool } = .{
         .{ .line = "7 6 4 2 1", .expected = true },
@@ -156,7 +160,7 @@ test "Part 2, Split" {
 
     for (test_cases) |tc| {
         print("Testing Line {s}\n", .{tc.line});
-        const result = try check_iterator_safe(std.testing.allocator, tc.line, 1);
+        const result = try check_iterator_safe(allocator, tc.line, 1);
 
         try std.testing.expectEqual(tc.expected, result);
     }

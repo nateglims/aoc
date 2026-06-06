@@ -1,8 +1,8 @@
 const std = @import("std");
 const in = @import("lib/input.zig");
 
-pub fn main() !void {
-    var gpa = std.heap.GeneralPurposeAllocator(.{}){};
+pub fn main(init: std.process.Init) !void {
+    var gpa = std.heap.DebugAllocator(.{}){};
     defer {
         const status = gpa.deinit();
         if (status == .leak) @panic("MEM LEAK");
@@ -10,7 +10,7 @@ pub fn main() !void {
 
     const allocator = gpa.allocator();
 
-    const ir = try in.Input.from_file("inputs/day3.input", allocator);
+    const ir = try in.Input.from_file(allocator, init.io, "inputs/day3.input");
     defer ir.deinit(allocator);
 }
 
